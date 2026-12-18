@@ -15,6 +15,7 @@ final class MouseMoverApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let idlePollInterval: TimeInterval = 5
     private static let anyInputEventType = CGEventType(rawValue: UInt32.max)!
 
+    private var menu: NSMenu!
     private var toggleItem: NSMenuItem!
     private var flickNowItem: NSMenuItem!
     private var statusItemInMenu: NSMenuItem!
@@ -70,9 +71,12 @@ final class MouseMoverApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 button.title = "MM"
             }
             button.toolTip = "Mouse Mover"
+            button.target = self
+            button.action = #selector(statusItemClicked(_:))
+            button.sendAction(on: [.leftMouseDown, .rightMouseDown])
         }
 
-        let menu = NSMenu()
+        menu = NSMenu()
         menu.delegate = self
         menu.autoenablesItems = false
 
@@ -116,8 +120,21 @@ final class MouseMoverApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let quitItem = NSMenuItem(title: "Quit Mouse Mover", action: #selector(quit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
+    }
 
+    @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
+        guard let event = NSApp.currentEvent else { return }
+        if event.type == .rightMouseDown {
+            showMenu()
+        } else {
+            toggle()
+        }
+    }
+
+    private func showMenu() {
         statusItem.menu = menu
+        statusItem.button?.performClick(nil)
+        statusItem.menu = nil
     }
 
     private func refreshMenu() {
